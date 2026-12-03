@@ -8,9 +8,6 @@ const resolve = dir => {
 };
 
 
-const env = process.env.NODE_ENV
-let target = process.env.VUE_APP_URL  // development和production环境是不同的
-
 const cdn = {
   // 开发环境
   dev: {
@@ -43,6 +40,13 @@ module.exports = {
     host: '0.0.0.0',
     port: 8808,
     proxy: {
+      '/backend': {
+        target: 'http://127.0.0.1:8080',
+        changeOrigin: true,
+        pathRewrite: {
+          '^/backend': ''
+        }
+      },
       '/shop': {
         target: '43.136.17.41:8080',
         pathRewrite: {
@@ -92,6 +96,7 @@ module.exports = {
     // 项目文件大小分析
     config.plugin('webpack-bundle-analyzer')
     .use(new BundleAnalyzerPlugin({
+      analyzerMode: process.env.ANALYZE === 'true' ? 'server' : 'disabled',
       openAnalyzer: false,   // 是否打开默认浏览器
       analyzerPort:8777
     }))

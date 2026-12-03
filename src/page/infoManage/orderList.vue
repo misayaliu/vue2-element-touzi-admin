@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="fillcontain">
     <!-- 搜索筛选 -->
     <el-form :inline="true" :model="formInline" class="user-search">
@@ -60,8 +60,21 @@
         </el-select>
       </el-form-item>
 
+      <el-form-item label="阻塞状态：">
+        <el-select size="small" v-model="formInline.isBlock">
+          <el-option label="全部" value="" key=""></el-option>
+          <el-option :label="'是'" :value="'1'" :key="'1'"></el-option>
+          <el-option :label="'否'" :value="'0'" :key="'0'"></el-option>
+        </el-select>
+      </el-form-item>
 
-
+      <el-form-item label="平台：">
+        <el-select size="small" v-model="formInline.platform" placeholder="选择">
+          <el-option label="全部" value="" key=""></el-option>
+          <el-option label="Shopee" value="shopee" key="shopee"></el-option>
+          <el-option label="TikTok" value="tiktok" key="tiktok"></el-option>
+        </el-select>
+      </el-form-item>
 
       <el-form-item label="处理状态：">
         <el-select size="small" v-model="formInline.assignStatus">
@@ -142,7 +155,7 @@
 
                 <el-table-column prop="skuDes" label="sku名称">
                   <template slot-scope="scope">
-                    <span style="color: #851939">{{ scope.row.modelSku }}</span>
+                    <span style="color: #851939">{{ scope.row.modelSku || scope.row.modelName || '-' }}</span>
                   </template>
                 </el-table-column>
 
@@ -162,10 +175,44 @@
 
 
                 <el-table-column prop="assignUser" label="商品认领人"/>
+
+                <el-table-column prop="isStockAvailable" label="零售库存可用">
+                  <template slot-scope="scope">
+                              <i class="el-icon-success" v-show="scope.row.isStockAvailable " style="color:#67c23A;font-size: 16px;"></i>
+
+                                 <i class="el-icon-error" v-show="!scope.row.isStockAvailable" style="font-size: 16px;"></i>
+                  </template>
+              </el-table-column>
+
+
                 <el-table-column prop="agencyPrice" label="登记金额"/>
+
+
+
                 <el-table-column prop="suggestPrice" label="建议金额"/>
 
-                <el-table-column prop="assignContent" label="sku备注"/>
+                <el-table-column prop="assignContent" label="sku备注">
+                  <template slot-scope="scope">
+                    <span v-if="scope.row.isCustomerMarked" style="color: #f56c6c; font-weight: bold; font-size: 16px;">补发单</span>
+                    <span v-else>{{ scope.row.assignContent }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="SKU长期备注" min-width="220">
+                  <template slot-scope="scope">
+                    <div class="sku-persistent-note">
+                      <span v-if="scope.row.skuPersistentNote" :title="scope.row.skuPersistentNote">
+                        {{ scope.row.skuPersistentNote }}
+                      </span>
+                      <span v-else class="sku-note-empty">暂无备注</span>
+                      <el-button
+                        type="text"
+                        icon="el-icon-edit-outline"
+                        :disabled="!scope.row.modelSku"
+                        @click="openSkuNoteDialog(scope.row)"
+                      >编辑</el-button>
+                    </div>
+                  </template>
+                </el-table-column>
                 <!--                <el-table-column prop="assignStatus" label="认领状态" >-->
                 <!--                  <template slot-scope="scope">-->
 
@@ -197,6 +244,8 @@
                   </template>
                 </el-table-column>
 
+
+
                 <el-table-column label="操作" style="background:#99a9bf" fixed width="100">
 
                   <template slot-scope="scope">
@@ -216,6 +265,8 @@ margin-left: 0px;margin-top: 8px"
                         @click="handleEdit2(scope.$index, scope.row)">采购
                     </el-button>
 
+
+
                     <el-button
                         size="mini"
                         style="    color: #FFF;
@@ -230,6 +281,20 @@ margin-left: 0px;margin-top: 8px"
 
                   </template>
                 </el-table-column>
+
+<!--                <el-table-column label="操作" style="background:#99a9bf" fixed width="100">-->
+
+<!--                  <template slot-scope="scope">-->
+<!--                    <el-button-->
+<!--                        size="mini"-->
+<!--                        type="danger"-->
+<!--                        v-show="scope.row.assignUser != null"-->
+<!--                        style="margin-left: 0px;margin-top: 8px"-->
+<!--                        @click="handleEdit4(scope.$index, scope.row)">快采-->
+<!--                    </el-button>-->
+
+<!--                  </template>-->
+<!--                </el-table-column>-->
               </el-table>
             </el-form>
           </template>
@@ -277,11 +342,31 @@ margin-left: 8px;margin-top: 8px;margin-bottom: 8px"
             min-width="100px"
             prop="orderSn">
         </el-table-column>
+
+        <el-table-column label="平台" width="120">
+          <template slot-scope="scope">
+            <div v-if="scope.row.platform === 'tiktok'" class="platform-tag platform-tiktok">
+              <i class="el-icon-video-play"></i>
+              <span>TikTok</span>
+            </div>
+            <div v-else-if="scope.row.platform === 'shopee'" class="platform-tag platform-shopee">
+              <i class="el-icon-shopping-bag-1"></i>
+              <span>Shopee</span>
+            </div>
+            <span v-else class="platform-tag">-</span>
+          </template>
+        </el-table-column>
+
         <!--        <el-table-column-->
         <!--            label="买家用户ID"-->
         <!--            min-width="80px"-->
         <!--            prop="buyer_user_id">-->
         <!--        </el-table-column>-->
+        <el-table-column
+            label="订单备注"
+            min-width="160PX"
+            prop="messageToSeller">
+        </el-table-column>
 
         <el-table-column
             label="订单状态"
@@ -311,11 +396,7 @@ margin-left: 8px;margin-top: 8px;margin-bottom: 8px"
           </template>
         </el-table-column>
 
-        <el-table-column
-            label="订单备注"
-            min-width="160PX"
-            prop="messageToSeller">
-        </el-table-column>
+
 
 
       </el-table>
@@ -373,20 +454,47 @@ margin-left: 8px;margin-top: 8px;margin-bottom: 8px"
       </div>
     </el-dialog>
 
-    <el-dialog title="发货" :close-on-click-modal="false" :visible.sync="dialogFormVisible2"
-               width="20%" center>
-
-
-      <el-form :model="tableInfo2">
-        <el-form-item label="金额" prop="agencyPrice">
-          <el-col :span="14">
-            <el-input v-model="tableInfo2.agencyPrice" @input="limitInput2($event, 'agencyPrice')"/>
-          </el-col>
+    <el-dialog title="登记采购金额" :close-on-click-modal="false" :visible.sync="dialogFormVisible2"
+               :show-close="!purchaseSaving" :close-on-press-escape="!purchaseSaving"
+               width="min(400px, 92vw)" center>
+      <el-form :model="tableInfo2" @submit.native.prevent="orderSign2">
+        <el-form-item label="采购金额" prop="agencyPrice" for="claim-purchase-amount" :error="purchaseError">
+          <el-input id="claim-purchase-amount" :value="tableInfo2.agencyPrice" inputmode="decimal"
+                    :disabled="purchaseSaving" :aria-invalid="purchaseError ? 'true' : 'false'"
+                    @input="updatePurchaseAmount"/>
+          <template slot="error" slot-scope="{ error }">
+            <div class="purchase-error" role="alert">{{ error }}</div>
+          </template>
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
-        <el-button @click="dialogFormVisible2 = false">取 消</el-button>
-        <el-button type="primary" @click="orderSign2">保 存</el-button>
+        <el-button :disabled="purchaseSaving" @click="dialogFormVisible2 = false">取消</el-button>
+        <el-button type="primary" :loading="purchaseSaving" @click="orderSign2">{{ purchaseSaving ? '保存中' : '保存' }}</el-button>
+      </div>
+    </el-dialog>
+
+    <el-dialog
+      title="SKU长期备注"
+      :visible.sync="skuNoteDialogVisible"
+      width="480px"
+      :close-on-click-modal="false"
+      append-to-body
+    >
+      <div class="sku-note-dialog">
+        <div class="sku-note-code"><span>SKU</span><strong>{{ skuNoteForm.skuCode }}</strong></div>
+        <el-input
+          v-model="skuNoteForm.note"
+          type="textarea"
+          :rows="5"
+          maxlength="1000"
+          show-word-limit
+          placeholder="例如：包装要求、供应商注意事项、易错规格。以后该 SKU 出单都会显示。"
+        />
+        <p>备注按 SKU 长期保存；清空内容并保存即可删除。</p>
+      </div>
+      <div slot="footer">
+        <el-button @click="skuNoteDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="savingSkuNote" @click="saveSkuNote">保存备注</el-button>
       </div>
     </el-dialog>
 
@@ -402,7 +510,7 @@ import {
   getColInfo,
   getLineage,
   getOrderList, getOrderStrInfo,getPartOrderStrInfo,
-  getStaffList, markBlock, orderSign,
+  getStaffList, markBlock, orderSign, saveSkuPersistentNote,
   syncShopList,
   updateColInfo,
   updateTbInfo
@@ -412,6 +520,29 @@ import {Message} from 'element-ui'
 import dayjs from 'dayjs'
 import * as echarts from 'echarts';
 import AmountInput from '@/components/amount.vue'
+
+const ORDER_SIGN_FILTER_SESSION_KEY = 'orderSign.searchFilters'
+const purchaseAmountError = '请输入非负金额，最多保留两位小数'
+const isPurchaseAmount = value => /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(value) && Number.isFinite(Number(value))
+
+const createDefaultOrderSignFilters = () => ({
+  hierarchy: '',
+  project: '',
+  name: '',
+  assignStatus: '',
+  assignUserCode: '',
+  assignUserCode2: '',
+  orderSn: '',
+  modelSku: '',
+  shopId: '',
+  orderStatus: '',
+  isStockAvailable: '',
+  allSign: '',
+  isBlock: '',
+  isActive: '',
+  platform: '',
+  token: localStorage.getItem('logintoken')
+})
 
 export default {
   components: {
@@ -528,29 +659,21 @@ export default {
       hierarchyList: [],
       projectList: [],
       tableData: [],
-      formInline: {
-        hierarchy: '',
-        project: '',
-        name: '',
-        assignStatus: '',
-        assignUserCode: '',
-        assignUserCode2: '',
-        orderSn: '',
-        modelSku: '',
-        shopId: '',
-        orderStatus: '',
-        allSign: '',
-        isActive: '',
-        token: localStorage.getItem('logintoken')
-      },
+      formInline: createDefaultOrderSignFilters(),
 
       formInline2: {},
       tableInfo: {executorId: 7, assignContent: '', assignUser: '', agencyPrice: ''},
       tableInfo2: {agencyPrice: ''},
+      purchaseSaving: false,
+      purchaseError: '',
+      tableInfo33: {},
       columnsInfo: [],
       dialogFormVisible: false,
       dialogFormVisible2: false,
       dialogFormVisible3: false,
+      skuNoteDialogVisible: false,
+      savingSkuNote: false,
+      skuNoteForm: { skuCode: '', note: '' },
       categoryOptions: [],
       selectedCategory: [],
       address: {},
@@ -564,8 +687,10 @@ export default {
     // this.initProject();
     //
 
-    this.payTimeRange[1] = dayjs().format('YYYY-MM-DD HH:mm:ss')
-    this.payTimeRange[0] = dayjs().subtract(7, 'day').format('YYYY-MM-DD HH:mm:ss')
+    if (!this.restoreSearchSession()) {
+      this.payTimeRange[1] = dayjs().format('YYYY-MM-DD HH:mm:ss')
+      this.payTimeRange[0] = dayjs().subtract(7, 'day').format('YYYY-MM-DD HH:mm:ss')
+    }
     console.log(this.payTimeRange);
     this.search();
 
@@ -574,12 +699,108 @@ export default {
   mounted() {
 
   },
+  watch: {
+    formInline: {
+      deep: true,
+      handler() {
+        this.saveSearchSession()
+      }
+    },
+    payTimeRange: {
+      deep: true,
+      handler() {
+        this.saveSearchSession()
+      }
+    }
+  },
   filters: {
     time: (value) => {
       return resolvingDate(value);
     }
   },
   methods: {
+
+    openSkuNoteDialog(row) {
+      const skuCode = String(row && row.modelSku || '').trim()
+      if (!skuCode) {
+        this.$message.warning('当前商品没有SKU，无法设置长期备注')
+        return
+      }
+      this.skuNoteForm = {
+        skuCode,
+        note: row.skuPersistentNote || ''
+      }
+      this.skuNoteDialogVisible = true
+    },
+
+    async saveSkuNote() {
+      if (!this.skuNoteForm.skuCode) return
+      this.savingSkuNote = true
+      try {
+        const res = await saveSkuPersistentNote(this.skuNoteForm.skuCode, this.skuNoteForm.note)
+        const savedNote = res.data || ''
+        const normalizedSku = this.skuNoteForm.skuCode.toLowerCase()
+        this.tableData.forEach(order => {
+          ;(order.orderList || []).forEach(item => {
+            if (String(item.modelSku || '').trim().toLowerCase() === normalizedSku) {
+              this.$set(item, 'skuPersistentNote', savedNote)
+            }
+          })
+        })
+        this.skuNoteDialogVisible = false
+        this.$message.success(savedNote ? 'SKU长期备注已保存' : 'SKU长期备注已清除')
+      } catch (error) {
+        this.$message.error('SKU备注保存失败')
+      } finally {
+        this.savingSkuNote = false
+      }
+    },
+
+    saveSearchSession() {
+      try {
+        const filters = Object.assign({}, this.formInline)
+        delete filters.token
+        sessionStorage.setItem(ORDER_SIGN_FILTER_SESSION_KEY, JSON.stringify({
+          filters,
+          payTimeRange: Array.isArray(this.payTimeRange) ? this.payTimeRange.slice(0, 2) : []
+        }))
+      } catch (error) {
+        console.warn('保存 OrderSign 筛选条件失败', error)
+      }
+    },
+
+    restoreSearchSession() {
+      try {
+        const value = sessionStorage.getItem(ORDER_SIGN_FILTER_SESSION_KEY)
+        if (!value) {
+          return false
+        }
+
+        const saved = JSON.parse(value)
+        const defaults = createDefaultOrderSignFilters()
+        const savedFilters = saved && saved.filters && typeof saved.filters === 'object'
+          ? saved.filters
+          : {}
+
+        Object.keys(defaults).forEach(key => {
+          if (key !== 'token' && Object.prototype.hasOwnProperty.call(savedFilters, key)) {
+            defaults[key] = savedFilters[key]
+          }
+        })
+        this.formInline = defaults
+
+        if (!saved || !Array.isArray(saved.payTimeRange) || saved.payTimeRange.length !== 2
+          || !saved.payTimeRange[0] || !saved.payTimeRange[1]) {
+          return false
+        }
+        this.payTimeRange = saved.payTimeRange.slice(0, 2)
+        return true
+      } catch (error) {
+        sessionStorage.removeItem(ORDER_SIGN_FILTER_SESSION_KEY)
+        console.warn('恢复 OrderSign 筛选条件失败', error)
+        return false
+      }
+    },
 
     //限制只能输入两位小数
     limitInput(value, name) {
@@ -592,14 +813,6 @@ export default {
 
     indexIcon(index) {
       return `&#${9311 + index};`
-    },
-
-    limitInput2(value, name) {
-      this.tableInfo2.agencyPrice = ('' + value) // 第一步：转成字符串
-      .replace(/[^\d^\.]+/g, '') // 第二步：把不是数字，不是小数点的过滤掉
-      .replace(/^0+(\d)/, '$1') // 第三步：第一位0开头，0后面为数字，则过滤掉，取后面的数字
-      .replace(/^\./, '0.') // 第四步：如果输入的第一位为小数点，则替换成 0. 实现自动补全
-      .match(/^\d*(\.?\d{0,2})/g)[0] || '' // 第五步：最终匹配得到结果 以数字开头，只有一个小数点，而且小数点后面只能有0到2位小数
     },
 
     async assignStatusClass({row, rowIndex}) {
@@ -629,6 +842,7 @@ export default {
     //查询tb列表
     async search() {
       this.currentPage = 1;
+      this.saveSearchSession();
       await this.search2();
     },
 
@@ -639,16 +853,20 @@ export default {
         this.formInline.isActive = '1'
       }
 
-      const res = await getOrderList(Object.assign(this.formInline, {
-        pageSize: this.limit,
-        currentPage: this.currentPage,
-        payTimeStart: this.dateFormat('yyyy-MM-dd HH:mm:ss', new Date(this.payTimeRange[0])),
-        payTimeEnd: this.dateFormat('yyyy-MM-dd HH:mm:ss', new Date(this.payTimeRange[1]))
-      }));
-      this.tableData = res.data.data;
-      this.count = parseInt(res.data.totalNum);
-      console.log(this.tableData);
-      this.loading = false
+      try {
+        const res = await getOrderList(Object.assign({}, this.formInline, {
+          pageSize: this.limit,
+          currentPage: this.currentPage,
+          payTimeStart: this.dateFormat('yyyy-MM-dd HH:mm:ss', new Date(this.payTimeRange[0])),
+          payTimeEnd: this.dateFormat('yyyy-MM-dd HH:mm:ss', new Date(this.payTimeRange[1]))
+        }));
+        this.tableData = res.data.data;
+        this.count = parseInt(res.data.totalNum);
+      } catch (error) {
+        // The API client displays the failure. Keep the last successful result.
+      } finally {
+        this.loading = false;
+      }
     },
 
     dateFormat(fmt, date) {
@@ -821,24 +1039,47 @@ export default {
 
     },
 
-    //认领
+    updatePurchaseAmount(value) {
+      const amount = value.trim()
+      const valid = isPurchaseAmount(amount)
+      this.tableInfo2.agencyPrice = valid ? amount.replace(/^0+(?=\d)/, '').replace(/^\./, '0.') : amount
+      this.purchaseError = amount && amount !== '.' && !valid ? purchaseAmountError : ''
+    },
+
     async orderSign2() {
-      this.dialogFormVisible2 = false;
-      this.tableInfo2.ecOrderNo = this.tableInfo2.orderSn;
-      this.tableInfo2.ecItemId = this.tableInfo2.itemId;
-      const res = await orderSign(Object.assign(this.tableInfo2, {
-        status: 2
-      }))
-      //错误会在框架里抛出来
-      console.log(res)
-      if (res.code === 200) {
-        await this.search3(this.tableInfo2.orderSn);
+      if (this.purchaseSaving) return
+      const item = this.tableInfo2
+      const amount = String(item.agencyPrice == null ? '' : item.agencyPrice).trim()
+      if (!isPurchaseAmount(amount)) {
+        this.purchaseError = purchaseAmountError
+        return
       }
-      // res.then(async () => {
-      //
 
-      // });
-
+      this.purchaseSaving = true
+      this.purchaseError = ''
+      try {
+        const res = await orderSign({
+          assignId: item.assignId, ecOrderNo: item.orderSn, ecItemId: item.itemId, modelId: item.modelId,
+          addOnDealId: item.addOnDealId, executorId: item.executorId, agencyPrice: amount.replace(/\.$/, ''), status: 2
+        }, { silentError: true })
+        if (!res || Number(res.code) !== 200) {
+          this.purchaseError = '未确认保存结果，请刷新列表核对登记金额'
+          return
+        }
+        const order = this.tableData.find(row => row.orderSn === item.orderSn)
+        const savedItem = order && (order.orderList || []).find(row => row.id === item.id && row.assignId === item.assignId)
+        if (savedItem) {
+          this.$set(savedItem, 'agencyPrice', Number(amount))
+          this.$set(savedItem, 'assignStatus', '2')
+          this.$set(savedItem, 'isBlock', 1)
+        }
+        this.dialogFormVisible2 = false
+        this.$message.success('采购金额已保存')
+      } catch (error) {
+        this.purchaseError = error.status || error.response ? error.message : '未确认保存结果，请刷新列表核对登记金额'
+      } finally {
+        this.purchaseSaving = false
+      }
     },
 
     recordEditRow(index) {
@@ -872,12 +1113,8 @@ export default {
     //重置查询
     reset() {
       this.currentPage = 1
-      this.formInline = {
-        owner: '',
-        dbId: '',
-        isActive: '1',
-        token: localStorage.getItem('logintoken')
-      };
+      this.formInline = createDefaultOrderSignFilters();
+      this.formInline.isActive = '1';
       this.search();
     },
 
@@ -936,12 +1173,36 @@ export default {
     },
 
     handleEdit2(index, row) {
-
-      this.tableInf2o = Object.assign(this.tableInfo2, row);
+      this.tableInfo2 = { ...row }
+      this.purchaseError = ''
       this.dialogFormVisible2 = true;
     },
 
 
+    async handleEdit4(index, row) {
+
+
+      this.tableInfo = Object.assign(this.tableInfo, row);
+
+      if (this.tableInfo.executorId == null) {
+        this.tableInfo.executorId = 7
+      }
+
+      this.tableInfo33.ecOrderNo = this.tableInfo2.orderSn;
+      this.tableInfo33.ecItemId = this.tableInfo2.itemId;
+
+      const res = await orderSign(Object.assign({}, {
+        status: 2,
+        ecOrderNo: row.orderSn,
+        ecItemId: row.itemId,
+        agencyPrice: row.suggestPrice
+      }))
+      //错误会在框架里抛出来
+      console.log(res)
+      if (res.code === 200) {
+        await this.search3(this.tableInfo2.orderSn);
+      }
+    },
 
     async handleEdit3(index, row) {
 
@@ -992,6 +1253,13 @@ export default {
 
 
 <style lang="less" scoped>
+.purchase-error {
+  margin-top: 5px;
+  color: #b42318;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .demo-table-expand {
   font-size: 0;
 }
@@ -1061,6 +1329,59 @@ export default {
   height: 120px;
   display: block;
 }
+
+.sku-persistent-note {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.sku-persistent-note > span:first-child {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #8a5a00;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.sku-persistent-note .sku-note-empty {
+  color: #a5adb4;
+}
+
+.sku-persistent-note .el-button {
+  padding: 0;
+}
+
+.sku-note-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sku-note-code {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  color: #7c8790;
+  background: #f5f7f9;
+  border-radius: 5px;
+}
+
+.sku-note-code strong {
+  color: #33424c;
+  overflow-wrap: anywhere;
+}
+
+.sku-note-dialog p {
+  margin: 0;
+  color: #9099a1;
+  font-size: 12px;
+}
 </style>
 <style lang="less">
 .message_box_alert {
@@ -1081,6 +1402,35 @@ export default {
   color: red;
   font-size: 30px;
   /* 添加其他样式以突出显示 */
+}
+
+/* 平台标签样式 */
+.platform-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.platform-tag i {
+  font-size: 16px;
+  margin-right: 4px;
+}
+
+.platform-tiktok {
+  color: #000000;
+}
+
+.platform-tiktok i {
+  color: #000000;
+}
+
+.platform-shopee {
+  color: #ee4d2d;
+}
+
+.platform-shopee i {
+  color: #ee4d2d;
 }
 </style>
 

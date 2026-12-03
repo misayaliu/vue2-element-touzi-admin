@@ -37,6 +37,8 @@ function addTopRouter(){
  * @param route
  */
 function hasPermission(roles, route) {
+  if (roles.includes('platform-workspace') && !route.children && !(route.meta && route.meta.platformWorkspace)) return false
+  if (route.meta && route.meta.excludeRoles && route.meta.excludeRoles.some(role => roles.includes(role))) return false
   // roles为权限身份数组
   if (route.meta && route.meta.roles) {
     return roles.some(role => route.meta.roles.indexOf(role) >= 0)
@@ -50,21 +52,14 @@ function hasPermission(roles, route) {
  * @param asyncRouterMap
  * @param roles
  */
-function filterAsyncRouter(asyncRouterMap, roles) {
-  // 返回满足条件的子路由对象
-  const accessedRouters = asyncRouterMap.filter(route => {
-    if (hasPermission(roles, route)) {
-      if (route.children && route.children.length) {
-        // route.children重新过滤赋值;
-        route.children = filterAsyncRouter(route.children, roles)
-      }
-      return true // 返回该权限路由对象;
-    }
-    return false
-  })
-  return accessedRouters
+function filterAsyncRouter(routes, roles, features) {
+  return routes.filter(route => hasPermission(roles, route) &&
+    (!route.meta || features.includes('*') ||
+      ((!route.meta.feature || features.includes(route.meta.feature)) &&
+       (!route.meta.featureAny || route.meta.featureAny.some(feature => features.includes(feature))))))
+    .map(route => route.children ? { ...route, children: filterAsyncRouter(route.children, roles, features) } : route)
+    .filter(route => !route.children || route.children.length > 0)
 }
-
 
 const permission = {
   state: {
@@ -100,14 +95,8 @@ const permission = {
     GenerateRoutes({ commit }, data) {
       return new Promise(resolve => {
         let roles = data.roles;
-        let accessedRouters = '';
-        if (roles.indexOf('admin') >= 0) {
-          // 如果是管理员，直接将权限路由赋值给新路由;
-          accessedRouters = asyncRouterMap
-        } else {
-          // 非管理员用户,如roles:['editor','developer']，则需要过滤权限路由数据
-          accessedRouters = filterAsyncRouter(asyncRouterMap, roles)
-        }
+        // 管理员也要经过 meta.roles 过滤，避免把平台授权入口暴露给普通租户管理员。
+        let accessedRouters = filterAsyncRouter(asyncRouterMap, roles, data.features || [])
         commit('SET_ROUTERS', accessedRouters)
         resolve()
       })

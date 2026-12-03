@@ -1,7 +1,7 @@
 <template>
-    <div class="">
+    <div class="workspace-route-section">
         <transition name="fade">
-            <router-view></router-view>
+            <router-view class="workspace-route-page"></router-view>
         </transition>
     </div>
 </template>
@@ -26,13 +26,15 @@
 </script>
 
 <style scoped lang='less'>
-    .fade-enter-active,
-    .fade-leave-active {
-        transition: opacity .3s
-    }
-    
-    .fade-enter,
-    .fade-leave-active {
-        opacity: 0
+    @media (prefers-reduced-motion: no-preference) {
+        .fade-enter-active,
+        .fade-leave-active {
+            transition: opacity .18s ease-out
+        }
+
+        .fade-enter,
+        .fade-leave-to {
+            opacity: 0
+        }
     }
 </style>

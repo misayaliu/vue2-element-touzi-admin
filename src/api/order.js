@@ -183,12 +183,13 @@ export function getOrderList(params) {
 }
 
 
-export function orderSign(params) {
+export function orderSign(params, { silentError = false } = {}) {
   return request({
 
     url: '/assign/saveOrUpdate',
     method: 'post',
     contentType: 'application/json' ,
+    silentError,
     data: params
   })
 }
@@ -230,6 +231,24 @@ export function updateColInfo(params) {
     url: '/tdw/updateColInfo',
     method: 'post',
     contentType: 'application/json' ,
+    data: params
+  })
+}
+
+export function saveSkuPersistentNote(skuCode, note) {
+  return request({
+    url: '/api/sku-notes',
+    method: 'put',
+    contentType: 'application/json',
+    data: { skuCode, note }
+  })
+}
+
+export function getColInfo(params) {
+  return request({
+    url: '/tdw/getColInfo',
+    method: 'post',
+    contentType: 'application/json',
     data: params
   })
 }

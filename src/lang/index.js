@@ -10,7 +10,7 @@ import zhLocale from './zh'
  
 // 注册i18n实例并引入语言文件，文件格式等下解析
 const i18n = new VueI18n({
-  locale: getToken('lang') || 'en',
+  locale: getToken('lang') || 'zh',
   messages: {
     zh: {
       ...zhLocale
@@ -20,5 +20,9 @@ const i18n = new VueI18n({
     },
   }
 });
+
+const updateDocumentLanguage = locale => { document.documentElement.lang = locale === 'en' ? 'en' : 'zh-CN' }
+updateDocumentLanguage(i18n.locale)
+i18n.vm.$watch('locale', updateDocumentLanguage)
 
 export default i18n;

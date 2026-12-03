@@ -6,14 +6,14 @@ export function login(params) {
     url: '/user/login',
     method: 'post',
     data: params,
+    silentError: true,
     contentType: 'application/x-www-form-urlencoded'
   })
 }
-export function logout(params) {
+export function logout() {
   return request({
     url: '/user/logout',
-    method: 'get',
-    data:params
+    method: 'post'
   })
 }
 
@@ -22,8 +22,23 @@ export function getUserInfo(params) {
   return request({
     url: '/user/info/get',
     method: 'get',
-    data:params
+    params
   })
+}
+
+export function updateMyAvatar(file) {
+  const data = new FormData()
+  data.append('file', file)
+  return request({
+    url: '/staff/avatar',
+    method: 'post',
+    data,
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+}
+
+export function updateMyPassword(oldPassword, newPassword) {
+  return request({ url: '/staff/password', method: 'post', data: { oldPassword, newPassword } })
 }
 
 export function getUserList(reqData) {

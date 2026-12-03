@@ -191,7 +191,7 @@ export const loadStyle = url => {
  * 设置浏览器头部标题
  */
 export const setTitle = (title) => {
-    title = title ? `${title}` : '白虎阁'
+    title = title ? `${title}` : 'Bayline Partner'
     window.document.title = title
 }
 

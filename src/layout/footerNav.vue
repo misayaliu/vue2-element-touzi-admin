@@ -1,50 +1,12 @@
 <template>
-	 <div class='footer'>
-        <p class="intro rflex">
-            <span>{{ $t('commons.xiaoai') }}Admin</span>
-            <a :href='github' target="_blank">
-               <icon-svg icon-class="iconGithub" />
-            </a>
-            <span>diyitongjin2023</span>
-        </p>
-        <p class="beian">粤ICP备2023043241号</p>
-    </div>
+  <footer class="workspace-footer workspace-wrap">
+    <span>联程 · Bayline Partner</span>
+    <a href="https://beian.miit.gov.cn/">粤ICP备2023043241号</a>
+  </footer>
 </template>
 
-
-<script>
-    import { github } from "@/utils/env";
-
-export default {
-    name: "footerNav",
-	data(){
-		return {
-            github:github
-		}
-	},
-	methods:{
-
-	}
-}
-</script>
-
-<style lang="less">
-	.footer{
-        width: 100%;
-        padding: 10px 0;
-        font-size:12px;
-        text-align: center;
-        background: #fff;
-        p{
-            line-height: 30px;
-        }
-        .intro{
-            width: 240px;
-            margin: 0 auto;
-            justify-content: space-between;
-            align-items: center;
-        }
-    }
+<style scoped>
+.workspace-footer { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: space-between; align-items: center; padding-block: 14px; color: var(--erp-muted); font-size: 12px; }
+.workspace-footer a { color: inherit; }
+.workspace-footer a:hover { text-decoration: underline; }
 </style>
-
-

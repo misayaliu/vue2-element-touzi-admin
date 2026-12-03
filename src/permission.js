@@ -3,56 +3,83 @@ import store from './store'
 import NProgress from 'nprogress' // Progress 进度条
 process.env.NODE_ENV === "development" && import('nprogress/nprogress.css')
 import { Message } from 'element-ui'
-import { getToken } from '@/utils/auth' // 验权(从cookie中获取)
+import { getToken, removeToken } from '@/utils/auth' // 验权(从cookie中获取)
 import { getUserInfo } from "@/api/user";
+import { warehouseLabelFromPath } from '@/utils/warehouseLabel'
 import {
   setTitle
 } from '@/utils/mUtils' // 设置浏览器头部标题
 
 function hasPermission(roles, permissionRoles) {
-  if (roles.indexOf('admin') >= 0) return true
   if (!permissionRoles) return true
   return roles.some(role => permissionRoles.indexOf(role) >= 0)
 }
-const whiteList = ['/login'] // 不重定向白名单
+
+const publicRoutes = ['/', '/register', '/warehouse-apply', '/warehouse-application-status']
 
 router.beforeEach((to, from, next) => {
   NProgress.start()
+  const label = warehouseLabelFromPath(to.path, to.query.label)
+  const loginRoute = label ? { path: '/login', query: { warehouseLabel: label, warehouseClient: to.query.client, warehouseSite: to.query.site } } : { path: '/login' }
   // 设置浏览器头部标题
   const browserHeaderTitle = to.meta.title
   store.commit('SET_BROWSERHEADERTITLE', {
     browserHeaderTitle: browserHeaderTitle
   })
   try {
+    if (publicRoutes.includes(to.path)) {
+      next()
+      return
+    }
     // 点击登录时，拿到了token并存入了cookie,保证页面刷新时,始终可以拿到token
     if (getToken('Token')) {
-      if(to.path === '/login') {
-        next({ path: '/' })
+      if (to.path === '/login') {
+        next({ path: '/infoManage' })
         NProgress.done()
       } else {
         // 用户登录成功之后，每次点击路由都进行了角色的判断;
         if (store.getters.roles.length === 0) {
           let token = getToken('Token');
           let name = getToken('Name');
-          getUserInfo({"token":token,"name":name}).then().then(res => { // 根据token拉取用户信息
+          getUserInfo({"token":token,"name":name}).then(res => { // 根据后端登录会话拉取用户信息
             let userList = res.data.userList;
 
+            if (!userList || !Array.isArray(userList.roles) || userList.roles.length === 0) {
+              throw new Error('登录用户权限信息为空')
+            }
+
             store.commit("SET_ROLES",userList.roles);
+            store.commit("SET_FEATURES", userList.features);
+            store.commit("SET_PERMISSIONS", userList.permissions);
             store.commit("SET_NAME",userList.name);
+            store.commit("SET_WORKSPACE_SCOPE", userList);
             store.commit("SET_AVATAR",userList.avatar);
-            store.dispatch('GenerateRoutes', { "roles":userList.roles }).then(() => { // 根据roles权限生成可访问的路由表
+            store.dispatch('GenerateRoutes', { roles: userList.roles, features: store.getters.features }).then(() => { // 根据roles权限生成可访问的路由表
               router.addRoutes(store.getters.addRouters) // 动态添加可访问权限路由表
               next({ ...to, replace: true }) // hack方法 确保addRoutes已完成
             })
           }).catch((err) => {
-            store.dispatch('LogOut').then(() => {
-              Message.error(err || 'Verification failed, please login again')
-              next({ path: '/' })
-            })
+              removeToken('Token')
+              removeToken('Name')
+              Message.error(err.message || '读取账号权限失败，请重新登录')
+              next(loginRoute)
           })
+        } else if (to.path === '/infoManage') {
+          if (store.getters.roles.includes('platform-workspace')) {
+            next({ name: 'platformHome', replace: true })
+            return
+          }
+          if (store.getters.roles.includes('warehouse-network')) {
+            next({ name: 'partnerWarehouseWork', replace: true })
+            return
+          }
+          next({ name: 'workspaceHome', replace: true })
         } else {
           // 没有动态改变权限的需求可直接next() 删除下方权限判断 ↓
-          if (hasPermission(store.getters.roles, to.meta.roles)) {
+          if (to.matched.every(record => hasPermission(store.getters.roles, record.meta.roles) &&
+              (!record.meta.excludeRoles || !record.meta.excludeRoles.some(role => store.getters.roles.includes(role))) &&
+              (!record.meta.feature || store.getters.hasFeature(record.meta.feature)) &&
+              (!record.meta.featureAny || record.meta.featureAny.some(feature => store.getters.hasFeature(feature))))) {
             next()
           } else {
             next({ path: '/401', replace: true, query: { noGoBack: true }})
@@ -60,11 +87,11 @@ router.beforeEach((to, from, next) => {
         }
       }
     } else {
-      if (whiteList.indexOf(to.path) !== -1) {
+      if (to.path === '/login') {
         // 点击退出时,会定位到这里
         next()
       } else {
-        next('/login')
+        next(loginRoute)
         NProgress.done()
       }
     }
@@ -78,7 +105,9 @@ router.afterEach(() => {
   NProgress.done() // 结束Progress
   setTimeout(() => {
     const browserHeaderTitle = store.getters.browserHeaderTitle
-    setTitle(browserHeaderTitle)
+    const unreadCount = Number(store.getters.chatUnreadCount || 0)
+    const unreadPrefix = unreadCount > 0 ? `(${unreadCount > 99 ? '99+' : unreadCount}) ` : ''
+    setTitle(`${unreadPrefix}${browserHeaderTitle || ''}`)
   }, 0)
 })
 
